@@ -1,0 +1,6 @@
+{
+  "name": "FruitSense AI Dashboard",
+  "description": "Intelligent fruit freshness monitoring, ripening classification, IoT cold storage telemetry, and shelf-life prediction dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
