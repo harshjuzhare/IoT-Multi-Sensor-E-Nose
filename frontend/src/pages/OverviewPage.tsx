@@ -159,7 +159,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Cold Chamber Status</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Live setpoint tracking across 6 rooms</p>
+                <p className="text-xs text-slate-500 mt-0.5">Hardware readings appear after sensor connection</p>
               </div>
               <button
                 id="btn-overview-all-chambers"
@@ -172,8 +172,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
             <div className="space-y-2.5">
               {chambers.map((chamber) => {
-                const isNormal = chamber.status === 'Normal';
-                const isWarning = chamber.status === 'Warning';
+                const isNormal = false;
+                const isWarning = false;
                 return (
                   <div
                     key={chamber.id}
@@ -189,15 +189,15 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                         <h4 className="text-xs font-semibold text-slate-800">{chamber.name}</h4>
                       </div>
                       <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-500">
-                        <span>Temp: <strong className="text-slate-700">{chamber.currentTemp}°C</strong></span>
-                        <span>RH: <strong className="text-slate-700">{chamber.currentHumidity}%</strong></span>
-                        <span>C₂H₄: <strong className={chamber.ethylenePpm > chamber.targetEthyleneMax ? 'text-rose-600' : 'text-slate-700'}>{chamber.ethylenePpm} ppm</strong></span>
+                        <span>Temp: <strong className="text-slate-700">--</strong></span>
+                        <span>RH: <strong className="text-slate-700">--</strong></span>
+                        <span>C₂H₄: <strong className="text-slate-700">--</strong></span>
                       </div>
                     </div>
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                       isNormal ? 'bg-emerald-100 text-emerald-800' : isWarning ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
                     }`}>
-                      {chamber.status}
+                      NOT CONNECTED
                     </span>
                   </div>
                 );
