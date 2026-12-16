@@ -88,11 +88,11 @@ class ApiService {
   private chambers: Chamber[] =
     loadFromStorage('chambers', INITIAL_CHAMBERS);
 
-  private sensors: SensorNode[] =
-    loadFromStorage('sensors', INITIAL_SENSORS);
+  // No physical sensor hardware is connected yet.
+  private sensors: SensorNode[] = [];
 
-  private alerts: QualityAlert[] =
-    loadFromStorage('alerts', INITIAL_ALERTS);
+  // Do not display seeded demo alerts as real hardware alerts.
+  private alerts: QualityAlert[] = [];
 
   private fruitSpecs: FruitSpec[] =
     loadFromStorage('specs', FRUIT_SPECS);
@@ -1355,8 +1355,7 @@ class ApiService {
 
     this.sensors = [];
 
-    this.alerts =
-      [...INITIAL_ALERTS];
+    this.alerts = [];
 
     this.fruitSpecs =
       [...FRUIT_SPECS];
