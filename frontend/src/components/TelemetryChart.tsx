@@ -57,6 +57,18 @@ export const TelemetryChart: React.FC<TelemetryChartProps> = ({
     }
   }[activeMetric];
 
+  if (data.length === 0) {
+    return (
+      <section id="telemetry-chart-container" className="rounded-xl border border-slate-200 bg-white p-5">
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+        <div className="flex min-h-40 flex-col items-center justify-center text-center">
+          <p className="text-sm font-medium text-slate-700">No telemetry data available</p>
+          <p className="mt-1 text-xs text-slate-500">Connect the physical sensors to start collecting readings.</p>
+        </div>
+      </section>
+    );
+  }
+
   // SVG dimensions
   const width = 680;
   const height = 220;
