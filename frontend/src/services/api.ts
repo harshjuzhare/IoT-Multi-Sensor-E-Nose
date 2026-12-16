@@ -795,83 +795,12 @@ class ApiService {
 
   async getTelemetry(
     chamberId?: string,
-    range:
-      | '1h'
-      | '6h'
-      | '24h'
-      | '7d' = '24h'
+    range: '1h' | '6h' | '24h' | '7d' = '24h'
   ): Promise<TelemetryPoint[]> {
-
     await this.delay();
 
-    const chamber =
-      this.chambers.find(
-        (c) => c.id === chamberId
-      ) ||
-      this.chambers[0];
-
-
-    const baseTemp =
-      chamber.currentTemp;
-
-    const baseHumidity =
-      chamber.currentHumidity;
-
-    const baseEthylene =
-      chamber.ethylenePpm;
-
-    const baseCo2 =
-      chamber.co2Ppm;
-
-
-    return MOCK_TELEMETRY_SERIES.map(
-      (pt, idx) => {
-
-        const variance =
-          Math.sin(idx * 0.8) * 0.3;
-
-
-        return {
-
-          ...pt,
-
-          temp:
-            Number(
-              (
-                baseTemp +
-                variance
-              ).toFixed(1)
-            ),
-
-          humidity:
-            Number(
-              Math.min(
-                99,
-                Math.max(
-                  70,
-                  baseHumidity +
-                    variance * 2
-                )
-              ).toFixed(1)
-            ),
-
-          ethylene:
-            Number(
-              Math.max(
-                0.01,
-                baseEthylene +
-                  variance * 0.1
-              ).toFixed(2)
-            ),
-
-          co2:
-            Math.round(
-              baseCo2 +
-                variance * 50
-            )
-        };
-      }
-    );
+    // Physical sensors are not connected yet; never fabricate telemetry.
+    return [];
   }
 
 
@@ -1424,8 +1353,7 @@ class ApiService {
     this.chambers =
       [...INITIAL_CHAMBERS];
 
-    this.sensors =
-      [...INITIAL_SENSORS];
+    this.sensors = [];
 
     this.alerts =
       [...INITIAL_ALERTS];
