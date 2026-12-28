@@ -5,7 +5,6 @@ import { Modal } from './components/Modal';
 import { api } from './services/api';
 import { QualityAlert, FruitType, RipenessAnalysisResult } from './types';
 import { Sparkles, ScanEye, CheckCircle2, RotateCw, Plus } from 'lucide-react';
-import { RipenessGauge } from './components/RipenessGauge';
 
 // Pages
 import { OverviewPage } from './pages/OverviewPage';
@@ -49,6 +48,7 @@ export default function App() {
   const [quickScanVariety, setQuickScanVariety] = useState('Honeycrisp');
   const [quickScanning, setQuickScanning] = useState(false);
   const [quickScanResult, setQuickScanResult] = useState<RipenessAnalysisResult | null>(null);
+  const [quickScanNotification, setQuickScanNotification] = useState<string | null>(null);
 
   const [quickBatchOpen, setQuickBatchOpen] = useState(false);
   const [quickBatchNumber, setQuickBatchNumber] = useState('');
@@ -105,6 +105,8 @@ export default function App() {
         rfidTag: `RFID-${Math.floor(1000 + Math.random() * 9000)}`
       });
       setQuickScanResult(res);
+      setQuickScanNotification(`Fruit scan completed: ${res.stage}`);
+      window.setTimeout(() => setQuickScanNotification(null), 4000);
     } catch (err) {
       console.error(err);
     } finally {
@@ -143,6 +145,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+      {quickScanNotification && (
+        <div role="status" aria-live="polite" className="fixed top-5 right-5 z-[100] flex items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-800 shadow-xl">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+          <span>{quickScanNotification}</span>
+          <button type="button" onClick={() => setQuickScanNotification(null)} aria-label="Dismiss notification" className="ml-2 text-emerald-700 hover:text-emerald-900">×</button>
+        </div>
+      )}
       {/* Sidebar Navigation */}
       <Sidebar
         currentPage={currentPage}
@@ -269,12 +278,10 @@ export default function App() {
 
           {quickScanResult && (
             <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-3">
-              <RipenessGauge
-                score={quickScanResult.ripenessScore}
-                stage={quickScanResult.stage}
-                size="md"
-                showDetails={true}
-              />
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Predicted Ripeness Class</p>
+                <p className="mt-2 text-2xl font-bold text-emerald-900">{quickScanResult.stage}</p>
+              </div>
               <div className="grid grid-cols-3 gap-2 text-slate-700 text-xs pt-2 border-t border-slate-200/80">
                 <div>
                   <span className="text-[10px] text-slate-400 block">Brix Sugar</span>
