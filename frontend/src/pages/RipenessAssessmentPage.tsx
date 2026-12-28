@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Upload,
+  Camera,
+  Video,
+  X,
   ScanEye,
   Sparkles,
   CheckCircle2,
@@ -26,6 +29,79 @@ export const RipenessAssessmentPage: React.FC = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraOpen(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera access is not supported by this browser. Use HTTPS or localhost.');
+      return;
+    }
+    try {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => undefined);
+        }
+      }, 0);
+    } catch (err) {
+      console.error(err);
+      setCameraError('Unable to access the camera. Allow camera permission and close other apps using it.');
+    }
+  };
+
+  const captureCameraFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('Camera is not ready. Wait for the preview and try again.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setCameraError('Could not capture the camera frame. Please try again.');
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setCameraError('Could not create an image from the camera frame.');
+        return;
+      }
+      const file = new File([blob], `banana-camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+      setPrediction(null);
+      setError(null);
+      setCameraError(null);
+      stopCamera();
+    }, 'image/jpeg', 0.92);
+  };
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -239,36 +315,32 @@ export const RipenessAssessmentPage: React.FC = () => {
             </h3>
 
             <p className="text-xs text-slate-500">
-              Upload a banana photograph for AI classification.
+              Upload an image, take a photo, or capture a frame from the live camera preview.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-          {/* Upload area */}
-          <label
-            htmlFor="banana-image-upload"
-            className="min-h-[220px] border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/30 transition-all"
-          >
-            <Upload className="w-9 h-9 text-emerald-600 mb-3" />
-
-            <span className="text-sm font-semibold text-slate-800">
-              Upload Banana Image
-            </span>
-
-            <span className="text-xs text-slate-500 mt-1">
-              JPG, JPEG, PNG or WEBP
-            </span>
-
-            <input
-              id="banana-image-upload"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
+          {/* Image input options */}
+          <div className="min-h-[220px] border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center gap-3 p-5">
+            <Upload className="w-9 h-9 text-emerald-600" />
+            <span className="text-sm font-semibold text-slate-800">Choose how to scan</span>
+            <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-2 w-full">
+              <label htmlFor="banana-image-upload" className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <Upload className="w-4 h-4" /> Upload Image
+              </label>
+              <input id="banana-image-upload" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" />
+              <label htmlFor="banana-camera-capture" className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold cursor-pointer">
+                <Camera className="w-4 h-4" /> Open Camera
+              </label>
+              <input id="banana-camera-capture" type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
+              <button type="button" onClick={startCamera} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold">
+                <Video className="w-4 h-4" /> Live Camera Feed
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 text-center">Upload a saved photo, take a new photo, or use the live preview.</p>
+          </div>
 
           {/* Preview */}
           <div className="min-h-[220px] rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
@@ -292,6 +364,24 @@ export const RipenessAssessmentPage: React.FC = () => {
           </div>
 
         </div>
+
+        {cameraOpen && (
+          <div className="mt-5 rounded-2xl border border-emerald-200 bg-slate-950 p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <p className="text-sm font-semibold text-white">Live Camera Preview</p>
+              <button type="button" onClick={stopCamera} aria-label="Close camera" className="p-2 rounded-lg text-white hover:bg-white/10"><X className="w-5 h-5" /></button>
+            </div>
+            <video ref={videoRef} autoPlay muted playsInline className="w-full max-h-[420px] rounded-xl bg-black object-contain" />
+            <div className="flex justify-center mt-3">
+              <button type="button" onClick={captureCameraFrame} className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-5 py-3 text-sm font-semibold text-white">
+                <Camera className="w-4 h-4" /> Capture &amp; Use Photo
+              </button>
+            </div>
+          </div>
+        )}
+        {cameraError && (
+          <div role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{cameraError}</div>
+        )}
 
         {/* Selected file */}
         {selectedFile && (
