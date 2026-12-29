@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, EmailStr, Field
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "harshjuzhare2006@gmail.com").strip().lower()
 DB_PATH = Path(os.getenv("AUTH_DB_PATH", Path(__file__).with_name("users.db")))
 TOKEN_SECRET = os.getenv("AUTH_SECRET_KEY")
 if not TOKEN_SECRET:
@@ -97,8 +98,8 @@ def register(data: RegisterInput):
     email = str(data.email).strip().lower()
     conn = db()
     count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    # The first account becomes the bootstrap administrator. All later accounts are regular users.
-    role = "admin" if count == 0 else "user"
+    # The configured owner email is always admin; retain first-account bootstrap for existing setups.
+    role = "admin" if email == ADMIN_EMAIL or count == 0 else "user"
     try:
         cur = conn.execute(
             "INSERT INTO users(name,email,password_hash,role,created_at) VALUES(?,?,?,?,?)",
@@ -120,6 +121,12 @@ def login(data: LoginInput):
     conn.close()
     if not row or not verify_password(data.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
+    if row["email"].lower() == ADMIN_EMAIL and row["role"] != "admin":
+        conn = db()
+        conn.execute("UPDATE users SET role='admin' WHERE id=?", (row["id"],))
+        conn.commit()
+        row = conn.execute("SELECT * FROM users WHERE id=?", (row["id"],)).fetchone()
+        conn.close()
     user = {"id": row["id"], "name": row["name"], "email": row["email"], "role": row["role"]}
     return {"access_token": issue_token(row["id"], row["role"]), "token_type": "bearer", "user": user}
 
