@@ -19,7 +19,9 @@ import { FruitCatalogPage } from './pages/FruitCatalogPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-export default function App() {
+type AppUser = { id: number; name: string; email: string; role: 'admin' | 'user' };
+
+export default function App({ user, onLogout }: { user: AppUser; onLogout: () => void }) {
   const [currentPage, setCurrentPage] = useState<PageId>(() => {
     const hash = window.location.hash.replace('#', '') as PageId;
     const validPages: PageId[] = [
