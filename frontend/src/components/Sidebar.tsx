@@ -29,7 +29,11 @@ export type PageId =
   | 'analytics'
   | 'settings';
 
+type SidebarUser = { id: number; name: string; email: string; role: 'admin' | 'user' };
+
 interface SidebarProps {
+  user: SidebarUser;
+  onLogout: () => void;
   currentPage: PageId;
   onNavigate: (page: PageId) => void;
   activeAlertCount?: number;
@@ -39,6 +43,8 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentPage,
+  user,
+  onLogout,
   onNavigate,
   activeAlertCount = 0,
   mobileOpen,
@@ -190,16 +196,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ))}
         </div>
 
-        {/* Footer User info */}
+        {/* Logged-in user profile and logout */}
         <div className="p-3 border-t border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-3 p-2 rounded-xl bg-slate-800/40 border border-slate-800">
-            <div className="w-8 h-8 rounded-lg bg-emerald-700/80 text-white font-bold flex items-center justify-center text-xs">
-              ER
+          <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-800/50 border border-slate-700/70">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-emerald-700/80 text-white font-bold flex items-center justify-center text-xs">
+              {user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('')}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-slate-200 truncate">Dr. Elena Rostova</p>
-              <p className="text-[10px] text-slate-400 truncate">Chief Quality Officer</p>
+              <p className="text-xs font-semibold text-slate-100 truncate" title={user.name}>{user.name}</p>
+              <p className="text-[10px] text-slate-400 truncate" title={user.email}>{user.email}</p>
+              <p className="text-[9px] uppercase tracking-wider font-semibold text-emerald-400">{user.role} · ID #{user.id}</p>
             </div>
+            <button type="button" onClick={onLogout} className="shrink-0 rounded-lg border border-slate-600 px-2 py-1.5 text-[10px] font-semibold text-slate-200 hover:bg-slate-700" title="Log out">
+              Logout
+            </button>
           </div>
         </div>
       </aside>
