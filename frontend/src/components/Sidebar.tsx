@@ -85,6 +85,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   ];
 
+  const userPages: PageId[] = ['overview', 'live-monitoring', 'ripeness-assessment'];
+  const visibleSections = navSections
+    .map(section => ({
+      ...section,
+      items: user.role === 'admin' ? section.items : section.items.filter(item => userPages.includes(item.id))
+    }))
+    .filter(section => section.items.length > 0);
+
   return (
     <>
       {/* Mobile Backdrop */}
@@ -149,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation links */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-          {navSections.map((section) => (
+          {visibleSections.map((section) => (
             <div key={section.title}>
               <h4 className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-2">
                 {section.title}
