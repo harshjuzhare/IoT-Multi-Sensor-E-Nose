@@ -22,6 +22,7 @@ import { SettingsPage } from './pages/SettingsPage';
 type AppUser = { id: number; name: string; email: string; role: 'admin' | 'user' };
 
 export default function App({ user, onLogout }: { user: AppUser; onLogout: () => void }) {
+  const userPages: PageId[] = ['overview', 'live-monitoring', 'ripeness-assessment'];
   const [currentPage, setCurrentPage] = useState<PageId>(() => {
     const hash = window.location.hash.replace('#', '') as PageId;
     const validPages: PageId[] = [
@@ -37,7 +38,8 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
       'analytics',
       'settings'
     ];
-    return validPages.includes(hash) ? hash : 'overview';
+    const allowedPages = user.role === 'admin' ? validPages : userPages;
+    return allowedPages.includes(hash) ? hash : 'overview';
   });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -76,7 +78,9 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#', '') as PageId;
       if (hash) {
-        setCurrentPage(hash);
+        const allowedPages = user.role === 'admin' ? ['overview', 'live-monitoring', 'ripeness-assessment', 'batches', 'cold-storage', 'shelf-life', 'alerts', 'sensors', 'fruit-catalog', 'analytics', 'settings'] : userPages;
+        if (allowedPages.includes(hash as PageId)) setCurrentPage(hash as PageId);
+        else { setCurrentPage('overview'); window.location.hash = 'overview'; }
       }
     };
 
@@ -85,6 +89,7 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
   }, []);
 
   const handleNavigate = (page: PageId) => {
+    if (user.role !== 'admin' && !userPages.includes(page)) page = 'overview';
     setCurrentPage(page);
     window.location.hash = page;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -170,6 +175,7 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
         {/* Top Header */}
         <Header
           currentPage={currentPage}
+          userRole={user.role}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onNavigate={handleNavigate}
           onOpenScanModal={() => {
@@ -177,6 +183,7 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
             setQuickScanOpen(true);
           }}
           onOpenAddBatchModal={() => {
+            if (user.role !== 'admin') return;
             setQuickBatchNumber(`FS-LOT-${Math.floor(1000 + Math.random() * 9000)}`);
             setQuickBatchOpen(true);
           }}
@@ -315,7 +322,7 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
       </Modal>
 
       {/* Global Header Quick Add Batch Modal */}
-      <Modal
+      {user.role === 'admin' && <Modal
         isOpen={quickBatchOpen}
         onClose={() => setQuickBatchOpen(false)}
         title="Quick Register Intake Pallet"
@@ -397,7 +404,7 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
             </button>
           </div>
         </div>
-      </Modal>
+      </Modal>}
     </div>
   );
 }
