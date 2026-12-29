@@ -144,8 +144,6 @@ export const Header: React.FC<HeaderProps> = ({
           <Plus className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">New Batch</span>
           <span className="sm:hidden">New</span>
-        </button>
-
         </button>}
 
         {/* Notification Bell Dropdown */}
