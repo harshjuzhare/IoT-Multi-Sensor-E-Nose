@@ -14,6 +14,7 @@ import { QualityAlert } from '../types';
 
 interface HeaderProps {
   currentPage: PageId;
+  userRole: 'admin' | 'user';
   onOpenMobileMenu: () => void;
   onNavigate: (page: PageId) => void;
   onOpenScanModal: () => void;
@@ -25,6 +26,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentPage,
+  userRole,
   onOpenMobileMenu,
   onNavigate,
   onOpenScanModal,
@@ -134,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         {/* Quick Action: Add Batch */}
-        <button
+        {userRole === 'admin' && <button
           id="btn-header-add-batch"
           onClick={onOpenAddBatchModal}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-xs"
@@ -144,8 +146,10 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="sm:hidden">New</span>
         </button>
 
+        </button>}
+
         {/* Notification Bell Dropdown */}
-        <div className="relative">
+        {userRole === 'admin' && <div className="relative">
           <button
             id="btn-notifications-dropdown"
             onClick={() => setShowNotifications(!showNotifications)}
@@ -231,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </header>
   );
