@@ -157,6 +157,8 @@ export default function App({ user, onLogout }: { user: AppUser; onLogout: () =>
       {/* Sidebar Navigation */}
       <Sidebar
         currentPage={currentPage}
+        user={user}
+        onLogout={onLogout}
         onNavigate={handleNavigate}
         activeAlertCount={activeAlerts.length}
         mobileOpen={mobileMenuOpen}
