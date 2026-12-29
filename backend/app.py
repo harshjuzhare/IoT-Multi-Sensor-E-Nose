@@ -195,3 +195,7 @@ async def predict(file: UploadFile = File(...)):
             status_code=500,
             detail=f"Prediction failed: {str(e)}"
         )
+
+# Authentication routes
+from auth import router as auth_router
+app.include_router(auth_router)
