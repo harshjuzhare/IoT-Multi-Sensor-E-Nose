@@ -56,6 +56,10 @@ def current_user(authorization: Optional[str]):
             raise ValueError("invalid token")
         conn = db()
         user = conn.execute("SELECT id,name,email,role FROM users WHERE id=?", (int(user_id),)).fetchone()
+        if user and user["email"].lower() == ADMIN_EMAIL and user["role"] != "admin":
+            conn.execute("UPDATE users SET role='admin' WHERE id=?", (int(user_id),))
+            conn.commit()
+            user = conn.execute("SELECT id,name,email,role FROM users WHERE id=?", (int(user_id),)).fetchone()
         conn.close()
         if not user or user["role"] != role:
             raise ValueError("user unavailable")
