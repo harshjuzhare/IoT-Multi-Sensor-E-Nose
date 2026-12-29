@@ -75,5 +75,5 @@ export default function AuthGate() {
     </div>
   );
 
-  return <><div className="fixed right-4 top-3 z-[120] flex items-center gap-3 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-md backdrop-blur"><span className="hidden text-right sm:block"><span className="block text-xs font-semibold text-slate-800">{user.name}</span><span className="block text-[10px] uppercase tracking-wide text-emerald-700">{user.role}</span></span><button onClick={logout} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Logout</button></div><App /></>;
+  return <App user={user} onLogout={logout} />;
 }
