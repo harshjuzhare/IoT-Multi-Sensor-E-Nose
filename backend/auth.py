@@ -1,5 +1,5 @@
 """SQLite-backed authentication for the Multi-Sensor E-Nose API."""
-import os, sqlite3, hashlib, hmac, secrets, time
+import os, re, sqlite3, hashlib, hmac, secrets, time
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Header
@@ -62,6 +62,24 @@ def current_user(authorization: Optional[str]):
     except (ValueError, TypeError):
         raise HTTPException(status_code=401, detail="Invalid or expired session")
 
+def password_errors(password: str) -> list[str]:
+    errors = []
+    if len(password) < 8:
+        errors.append("Password must be at least 8 characters long")
+    if len(password) > 128:
+        errors.append("Password must not exceed 128 characters")
+    if not re.search(r"[A-Z]", password):
+        errors.append("Password must contain at least one uppercase letter")
+    if not re.search(r"[a-z]", password):
+        errors.append("Password must contain at least one lowercase letter")
+    if not re.search(r"\d", password):
+        errors.append("Password must contain at least one number")
+    if not re.search(r"[^A-Za-z0-9\s]", password):
+        errors.append("Password must contain at least one special character")
+    if re.search(r"\s", password):
+        errors.append("Password must not contain spaces")
+    return errors
+
 class RegisterInput(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     email: EmailStr
@@ -73,6 +91,9 @@ class LoginInput(BaseModel):
 
 @router.post("/register")
 def register(data: RegisterInput):
+    errors = password_errors(data.password)
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)
     email = str(data.email).strip().lower()
     conn = db()
     count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
