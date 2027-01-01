@@ -178,7 +178,7 @@ class ApiService {
 
           throw new Error(
             'Unable to connect to AI backend. ' +
-            'Make sure FastAPI is running on http://127.0.0.1:8000'
+            'Check the deployed Render API at https://iot-multi-sensor-e-nose.onrender.com'
           );
         }
 
