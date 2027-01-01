@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import App from './App';
 
 type User = { id: number; name: string; email: string; role: 'admin' | 'user' };
-const API = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || 'https://iot-multi-sensor-e-nose.onrender.com').replace(/\/$/, '');
 const TOKEN_KEY = 'eno_auth_token';
 const passwordRules = [
   { label: 'At least 8 characters', test: (value: string) => value.length >= 8 },
