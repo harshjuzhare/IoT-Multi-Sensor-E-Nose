@@ -23,7 +23,7 @@ import {
 // REAL AI BACKEND CONFIGURATION
 // ============================================================
 
-const AI_BACKEND_URL = (import.meta.env.VITE_API_URL || 'https://iot-multi-sensor-e-nose.onrender.com').replace(/\\/$/, '');
+const AI_BACKEND_URL = import.meta.env.VITE_API_URL || 'https://iot-multi-sensor-e-nose.onrender.com';
 
 
 // ============================================================
