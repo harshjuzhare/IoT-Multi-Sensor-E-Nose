@@ -1,23 +1,28 @@
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 import torch
 import torch.nn as nn
 from torchvision import models, transforms
 import io
+import gc
 
+# Keep CPU inference predictable on small Render instances.
+torch.set_num_threads(1)
+try:
+    torch.set_num_interop_threads(1)
+except RuntimeError:
+    pass
 
-# --------------------------------------------------
-# 1. APP SETUP
-# --------------------------------------------------
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
 
 app = FastAPI(
     title="Multi-Sensor E-Nose API",
     description="Banana freshness/ripening image prediction API",
-    version="1.0.0"
+    version="1.0.1"
 )
 
-# Frontend connection ke liye
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,72 +31,37 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-# --------------------------------------------------
-# 2. DEVICE
-# --------------------------------------------------
-
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
+device = torch.device("cpu")
 print(f"Using device: {device}")
-
-
-# --------------------------------------------------
-# 3. LOAD MODEL
-# --------------------------------------------------
 
 MODEL_PATH = "banana_model.pth"
 
-checkpoint = torch.load(
-    MODEL_PATH,
-    map_location=device
-)
-
+# Load the checkpoint once, copy weights into the model, then release the
+# checkpoint dictionary so it does not remain resident during inference.
+checkpoint = torch.load(MODEL_PATH, map_location="cpu")
 class_names = checkpoint["class_names"]
-
-print("Classes:", class_names)
-
-
-# --------------------------------------------------
-# 4. CREATE EFFICIENTNET-B0
-# --------------------------------------------------
+image_size = int(checkpoint.get("image_size", 224))
 
 model = models.efficientnet_b0(weights=None)
-
-num_classes = len(class_names)
-
 model.classifier[1] = nn.Linear(
     model.classifier[1].in_features,
-    num_classes
+    len(class_names)
 )
-
-model.load_state_dict(
-    checkpoint["model_state_dict"]
-)
-
-model = model.to(device)
+model.load_state_dict(checkpoint["model_state_dict"])
 model.eval()
 
-print("Model loaded successfully.")
-
-
-# --------------------------------------------------
-# 5. IMAGE PREPROCESSING
-# --------------------------------------------------
+del checkpoint
+gc.collect()
+print("Model loaded successfully; checkpoint memory released.")
 
 transform = transforms.Compose([
-    transforms.Resize((224, 224)),
+    transforms.Resize((image_size, image_size)),
     transforms.ToTensor(),
     transforms.Normalize(
         mean=[0.485, 0.456, 0.406],
         std=[0.229, 0.224, 0.225]
     )
 ])
-
-
-# --------------------------------------------------
-# 6. ROOT ENDPOINT
-# --------------------------------------------------
 
 @app.get("/")
 def root():
@@ -100,101 +70,89 @@ def root():
         "message": "Multi-Sensor E-Nose API is running"
     }
 
-
-# --------------------------------------------------
-# 7. MODEL INFORMATION
-# --------------------------------------------------
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "model_loaded": model is not None,
+        "device": str(device)
+    }
 
 @app.get("/model-info")
 def model_info():
     return {
         "model": "EfficientNet-B0",
         "classes": class_names,
-        "image_size": checkpoint.get("image_size", 224),
+        "image_size": image_size,
         "device": str(device)
     }
 
-
-# --------------------------------------------------
-# 8. IMAGE PREDICTION API
-# --------------------------------------------------
-
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
-
-    # Check file type
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
             status_code=400,
             detail="Please upload a valid image file."
         )
 
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image is empty.")
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Image is too large. Maximum upload size is 8 MB."
+        )
+
     try:
-        # Read uploaded image
-        image_bytes = await file.read()
+        with Image.open(io.BytesIO(image_bytes)) as source:
+            width, height = source.size
+            if width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Image dimensions are too large."
+                )
+            # Downscale before tensor conversion to cap peak image memory.
+            source.thumbnail((512, 512))
+            image = source.convert("RGB")
 
-        image = Image.open(
-            io.BytesIO(image_bytes)
-        ).convert("RGB")
+        del image_bytes
+        input_tensor = transform(image).unsqueeze(0)
+        del image
 
-        # Preprocess
-        input_tensor = transform(image)
-
-        # Add batch dimension
-        input_tensor = input_tensor.unsqueeze(0)
-
-        input_tensor = input_tensor.to(device)
-
-        # Prediction
-        with torch.no_grad():
-
+        with torch.inference_mode():
             outputs = model(input_tensor)
+            probabilities = torch.softmax(outputs, dim=1)[0]
+            predicted_index = int(torch.argmax(probabilities).item())
+            predicted_class = class_names[predicted_index]
+            confidence = float(probabilities[predicted_index].item())
+            class_probabilities = {
+                name: round(float(probabilities[i].item()), 4)
+                for i, name in enumerate(class_names)
+            }
 
-            probabilities = torch.softmax(
-                outputs,
-                dim=1
-            )[0]
-
-            predicted_index = torch.argmax(
-                probabilities
-            ).item()
-
-            predicted_class = class_names[
-                predicted_index
-            ]
-
-            confidence = probabilities[
-                predicted_index
-            ].item()
-
-        # Probability of each class
-        class_probabilities = {}
-
-        for i, class_name in enumerate(class_names):
-
-            class_probabilities[class_name] = round(
-                probabilities[i].item(),
-                4
-            )
-
+        del input_tensor, outputs, probabilities
         return {
             "success": True,
             "filename": file.filename,
             "prediction": predicted_class,
             "confidence": round(confidence, 4),
-            "confidence_percent": round(
-                confidence * 100,
-                2
-            ),
+            "confidence_percent": round(confidence * 100, 2),
             "probabilities": class_probabilities
         }
 
-    except Exception as e:
-
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="Uploaded file is not a readable image.")
+    except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction failed: {str(e)}"
+            detail=f"Prediction failed: {type(exc).__name__}: {str(exc)}"
         )
+    finally:
+        await file.close()
+        gc.collect()
 
 # Authentication routes
 from auth import router as auth_router
